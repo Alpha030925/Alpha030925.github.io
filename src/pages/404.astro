@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面未找到" description="你访问的页面不存在。">
+  <div class="wrap-narrow not-found">
+    <p class="code" aria-hidden="true">
+      404
+    </p>
+    <h1 class="page-title">这一页走丢了</h1>
+    <p class="page-lede">
+      你访问的地址不存在，或者文章已经被移动。可以回到首页，或者用搜索找找看。
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">
+        回到首页
+      </a>
+      <a class="btn" href="/search/">
+        站内搜索
+      </a>
+      <a class="btn" href="/blog/">
+        全部文章
+      </a>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .not-found {
+    text-align: center;
+    padding: 5rem 0 3rem;
+  }
+
+  .code {
+    font-family: var(--font-mono);
+    font-size: clamp(4.5rem, 14vw, 7.5rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    margin: 0 0 1.2rem;
+    letter-spacing: 0.04em;
+  }
+
+  .page-lede {
+    margin-inline: auto;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.8rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 2.4rem;
+  }
+
+  .btn {
+    padding: 0.65rem 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-raised);
+    font-weight: 600;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .btn-primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+</style>

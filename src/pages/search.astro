@@ -1,0 +1,218 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="搜索" description="站内搜索：按标题、标签与正文关键词查找文章。">
+  <div class="wrap-narrow">
+    <div class="page-head">
+      <p class="eyebrow">Search</p>
+      <h1 class="page-title">搜索</h1>
+      <p class="page-lede">输入关键词，实时匹配文章标题、标签与正文。多个关键词用空格分隔。</p>
+    </div>
+
+    <div class="search-box">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.8-3.8"></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        placeholder="试试搜索：Astro、非遗、博客…"
+        aria-label="搜索文章"
+        autocomplete="off"
+      />
+    </div>
+
+    <p class="search-status" id="search-status" role="status">
+      正在加载搜索索引…
+    </p>
+    <ul class="post-list" id="search-results"></ul>
+    <div class="empty-state" id="search-empty" hidden>
+      <p class="empty-title">没有找到相关文章</p>
+      <p>
+        换个关键词试试，或者去
+        <a class="inline-link" href="/blog/">
+          全部文章
+        </a>
+        里逛逛。
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  interface SearchEntry {
+    title: string;
+    description: string;
+    tags: string[];
+    date: string;
+    url: string;
+    text: string;
+  }
+
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const status = document.getElementById('search-status');
+  const results = document.getElementById('search-results');
+  const empty = document.getElementById('search-empty');
+
+  let index: SearchEntry[] = [];
+  let loadFailed = false;
+
+  function escapeHtml(value: string): string {
+    return value.replace(
+      /[&<>"']/g,
+      (char) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
+    );
+  }
+
+  function highlight(value: string, keywords: string[]): string {
+    let html = escapeHtml(value);
+    for (const keyword of keywords) {
+      if (!keyword) continue;
+      const pattern = new RegExp(keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      html = html.replace(pattern, (match) => `<mark>${match}</mark>`);
+    }
+    return html;
+  }
+
+  function render(query: string) {
+    if (!results || !status || !empty) return;
+    const keywords = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+    if (loadFailed) {
+      status.textContent = '搜索索引加载失败，请刷新页面重试。';
+      results.innerHTML = '';
+      empty.hidden = true;
+      return;
+    }
+
+    if (keywords.length === 0) {
+      status.textContent = `共 ${index.length} 篇文章可搜索，输入关键词开始。`;
+      results.innerHTML = '';
+      empty.hidden = true;
+      return;
+    }
+
+    const matched = index.filter((entry) => {
+      const haystack = [entry.title, entry.description, entry.tags.join(' '), entry.text]
+        .join(' ')
+        .toLowerCase();
+      return keywords.every((keyword) => haystack.includes(keyword));
+    });
+
+    status.textContent =
+      matched.length > 0 ? `找到 ${matched.length} 篇相关文章` : '没有找到相关文章';
+    empty.hidden = matched.length > 0;
+    results.innerHTML = matched
+      .map(
+        (entry) => `
+        <li>
+          <article class="post-row">
+            <time class="post-row-date" datetime="${escapeHtml(entry.date)}">${escapeHtml(entry.date)}</time>
+            <div>
+              <h3 class="post-row-title"><a href="${escapeHtml(entry.url)}">${highlight(entry.title, keywords)}</a></h3>
+              <p class="post-row-desc">${highlight(entry.description, keywords)}</p>
+              ${
+                entry.tags.length > 0
+                  ? `<div class="tag-row">${entry.tags
+                      .map(
+                        (tag) =>
+                          `<a class="tag-chip" href="/tags/${encodeURIComponent(tag)}/">#${escapeHtml(tag)}</a>`,
+                      )
+                      .join('')}</div>`
+                  : ''
+              }
+            </div>
+            <span class="post-row-arrow" aria-hidden="true">→</span>
+          </article>
+        </li>`,
+      )
+      .join('');
+  }
+
+  async function loadIndex() {
+    try {
+      const response = await fetch('/search-index.json');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      index = (await response.json()) as SearchEntry[];
+    } catch (error) {
+      console.error('搜索索引加载失败', error);
+      loadFailed = true;
+    }
+    // 支持 /search/?q=关键词 直达
+    const initial = new URLSearchParams(window.location.search).get('q') ?? '';
+    if (input && initial) input.value = initial;
+    render(input?.value ?? '');
+  }
+
+  input?.addEventListener('input', () => render(input.value));
+  loadIndex();
+</script>
+
+<style>
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 1.8rem;
+    padding: 0.9rem 1.3rem;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-raised);
+    transition: border-color 0.15s ease;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+  }
+
+  .search-box svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--ink-faint);
+  }
+
+  .search-box input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.05rem;
+    outline: none;
+  }
+
+  .search-box input::placeholder {
+    color: var(--ink-faint);
+  }
+
+  .search-status {
+    color: var(--ink-faint);
+    font-size: 0.92rem;
+    margin: 1.2rem 0 0.4rem;
+  }
+
+  .inline-link {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  :global(mark) {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+</style>

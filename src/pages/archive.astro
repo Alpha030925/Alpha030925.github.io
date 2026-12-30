@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { archiveByYearMonth, getPublishedPosts, isoDate, postUrl } from '../lib/posts';
+
+const posts = await getPublishedPosts();
+const archive = archiveByYearMonth(posts);
+---
+
+<BaseLayout title="归档" description="按年月归档的全部文章。">
+  <div class="wrap-narrow">
+    <div class="page-head">
+      <p class="eyebrow">Archive</p>
+      <h1 class="page-title">归档</h1>
+      <p class="page-lede">共 {posts.length} 篇文章，按发布时间归档。</p>
+    </div>
+
+    {archive.length > 0 ? (
+      archive.map(({ year, total, months }) => (
+        <section class="archive-year">
+          <h2 class="year-title">
+            {year} 年<span class="year-count">{total} 篇</span>
+          </h2>
+          {months.map(({ month, posts: monthPosts }) => (
+            <div class="archive-month">
+              <h3 class="month-title">{month} 月</h3>
+              <ul class="archive-list">
+                {monthPosts.map((post) => (
+                  <li>
+                    <time datetime={isoDate(post.data.pubDate)}>
+                      {String(post.data.pubDate.getMonth() + 1).padStart(2, '0')}-
+                      {String(post.data.pubDate.getDate()).padStart(2, '0')}
+                    </time>
+                    <a href={postUrl(post)}>{post.data.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))
+    ) : (
+      <EmptyState title="还没有文章" message="发布第一篇文章后，这里会按年月自动归档。" />
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .archive-year {
+    margin-top: 2.8rem;
+  }
+
+  .year-title {
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+    margin: 0 0 1.2rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+  }
+
+  .year-count {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--ink-faint);
+  }
+
+  .archive-month {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 1.5rem;
+    padding: 1.1rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .month-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    color: var(--accent-ink);
+  }
+
+  .archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .archive-list li {
+    display: flex;
+    gap: 1.2rem;
+    align-items: baseline;
+    padding: 0.4rem 0;
+  }
+
+  .archive-list time {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+
+  .archive-list a {
+    font-weight: 500;
+  }
+
+  .archive-list a:hover {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (max-width: 560px) {
+    .archive-month {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+  }
+</style>

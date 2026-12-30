@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostRow from '../../components/PostRow.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="文章" description="全部文章列表：开发实践、项目进展与学习笔记。">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Blog</p>
+      <h1 class="page-title">文章</h1>
+      <p class="page-lede">
+        共 {posts.length} 篇，按发布时间倒序。也可以按
+        <a class="inline-link" href="/tags/">
+          标签
+        </a>
+        或
+        <a class="inline-link" href="/archive/">
+          归档
+        </a>
+        浏览。
+      </p>
+    </div>
+    {posts.length > 0 ? (
+      <ul class="post-list">
+        {posts.map((post) => (
+          <PostRow post={post} />
+        ))}
+      </ul>
+    ) : (
+      <EmptyState title="还没有文章" message="第一篇文章正在路上，敬请期待。" />
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .inline-link {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

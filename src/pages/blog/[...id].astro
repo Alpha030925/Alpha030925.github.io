@@ -1,0 +1,352 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getPublishedPosts,
+  isoDate,
+  postUrl,
+  readingTimeMinutes,
+  tagUrl,
+  type Post,
+} from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      // 列表为倒序：index+1 是更早的「上一篇」，index-1 是更新的「下一篇」
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+interface Props {
+  post: Post;
+  prevPost: Post | null;
+  nextPost: Post | null;
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, description, pubDate, updatedDate, tags } = post.data;
+const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+const minutes = readingTimeMinutes(post.body);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType="article"
+  pubDate={pubDate}
+  updatedDate={updatedDate}
+>
+  <div class="progress" aria-hidden="true">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <article class="wrap post-layout">
+    <div class="post-main">
+      <header class="post-head">
+        <p class="eyebrow">Article</p>
+        <h1 class="post-title">{title}</h1>
+        <p class="post-desc">{description}</p>
+        <div class="post-meta">
+          <time datetime={isoDate(pubDate)}>发布于 {formatDate(pubDate)}</time>
+          {updatedDate && (
+            <time datetime={isoDate(updatedDate)}>更新于 {formatDate(updatedDate)}</time>
+          )}
+          <span>约 {minutes} 分钟阅读</span>
+        </div>
+        {tags.length > 0 && (
+          <div class="tag-row">
+            {tags.map((tag) => (
+              <a class="tag-chip" href={tagUrl(tag)}>
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {toc.length > 0 && (
+        <details class="toc-mobile">
+          <summary>本文目录</summary>
+          <ol>
+            {toc.map((heading) => (
+              <li class:list={[{ 'toc-sub': heading.depth === 3 }]}>
+                <a href={`#${heading.slug}`}>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <nav class="post-nav" aria-label="上一篇 / 下一篇">
+        {prevPost ? (
+          <a class="post-nav-card" href={postUrl(prevPost)}>
+            <span class="post-nav-label">← 上一篇</span>
+            <span class="post-nav-title">{prevPost.data.title}</span>
+          </a>
+        ) : (
+          <span class="post-nav-card is-empty">
+            <span class="post-nav-label">← 上一篇</span>
+            <span class="post-nav-title">已经是第一篇了</span>
+          </span>
+        )}
+        {nextPost ? (
+          <a class="post-nav-card is-next" href={postUrl(nextPost)}>
+            <span class="post-nav-label">下一篇 →</span>
+            <span class="post-nav-title">{nextPost.data.title}</span>
+          </a>
+        ) : (
+          <span class="post-nav-card is-next is-empty">
+            <span class="post-nav-label">下一篇 →</span>
+            <span class="post-nav-title">已经是最新一篇了</span>
+          </span>
+        )}
+      </nav>
+    </div>
+
+    {toc.length > 0 && (
+      <aside class="toc" aria-label="本文目录">
+        <p class="toc-title">目录</p>
+        <ol>
+          {toc.map((heading) => (
+            <li class:list={[{ 'toc-sub': heading.depth === 3 }]}>
+              <a href={`#${heading.slug}`}>{heading.text}</a>
+            </li>
+          ))}
+        </ol>
+      </aside>
+    )}
+  </article>
+</BaseLayout>
+
+<script>
+  // 阅读进度条
+  const bar = document.getElementById('progress-bar');
+  function updateProgress() {
+    if (!bar) return;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+    bar.style.transform = `scaleX(${ratio})`;
+  }
+  updateProgress();
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+</script>
+
+<style>
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 60;
+    background: transparent;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 760px) 220px;
+    gap: 4rem;
+    justify-content: center;
+    padding-top: 3.5rem;
+  }
+
+  .post-head {
+    padding-bottom: 2rem;
+    margin-bottom: 2.2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-title {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 5vw, 2.9rem);
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    margin: 0 0 1rem;
+  }
+
+  .post-desc {
+    color: var(--ink-soft);
+    font-size: 1.08rem;
+    line-height: 1.8;
+    margin: 0 0 1.4rem;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+  }
+
+  .toc {
+    position: sticky;
+    top: 100px;
+    align-self: start;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    font-size: 0.92rem;
+  }
+
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.25em;
+    color: var(--ink-faint);
+    margin: 0.4rem 0 0.9rem;
+  }
+
+  .toc ol,
+  .toc-mobile ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc li {
+    margin: 0.45rem 0;
+    line-height: 1.55;
+  }
+
+  .toc a {
+    color: var(--ink-soft);
+    border-left: 2px solid var(--line);
+    padding-left: 0.85rem;
+    display: block;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .toc a:hover {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .toc .toc-sub a {
+    padding-left: 1.7rem;
+    font-size: 0.88rem;
+  }
+
+  .toc-mobile {
+    display: none;
+    margin-bottom: 2rem;
+    padding: 1rem 1.3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+  }
+
+  .toc-mobile summary {
+    cursor: pointer;
+    font-family: var(--font-serif);
+    font-weight: 700;
+  }
+
+  .toc-mobile li {
+    margin: 0.5rem 0;
+    line-height: 1.55;
+  }
+
+  .toc-mobile a {
+    color: var(--ink-soft);
+  }
+
+  .toc-mobile .toc-sub {
+    padding-left: 1.2rem;
+    font-size: 0.92rem;
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 4rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .post-nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1.2rem 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    transition:
+      border-color 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  a.post-nav-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .post-nav-card.is-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .post-nav-card.is-empty {
+    opacity: 0.55;
+  }
+
+  .post-nav-label {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+  }
+
+  .post-nav-title {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1020px) {
+    .post-layout {
+      grid-template-columns: minmax(0, 760px);
+    }
+    .toc {
+      display: none;
+    }
+    .toc-mobile {
+      display: block;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+    .post-nav-card.is-next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+</style>

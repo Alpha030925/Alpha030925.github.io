@@ -1,0 +1,60 @@
+---
+title: '用 Astro 搭这个博客：选型与结构'
+description: '为什么选 Astro 而不是 SPA 框架，内容集合如何管理文章，以及 GitHub Pages 自动部署的完整链路。'
+pubDate: 2026-12-30
+tags: ['Astro', '前端', '博客']
+---
+
+> 这是示例文章（MDX 格式），可以直接删改。
+
+## 为什么是 Astro
+
+个人博客的核心需求是**写文章**和**被读到**，这两件事决定了选型：
+
+| 方案              | 写文章                   | 搜索引擎收录            | 维护成本                 |
+| ----------------- | ------------------------ | ----------------------- | ------------------------ |
+| React / Vue SPA   | 需自接 Markdown 渲染     | 弱，内容靠 JS 渲染      | 高，要养一整套前端工程   |
+| Hexo 等传统生成器 | Markdown，开箱即用       | 好                      | 低，但定制自由度有限     |
+| **Astro**         | Markdown / MDX，类型校验 | 好，构建期生成静态 HTML | 低，组件化且可按需加交互 |
+
+Astro 默认输出零 JS 的静态页面，只在需要交互的地方（比如深色模式切换、搜索）加载少量脚本。对博客这种内容站，这是最合适的取舍。
+
+## 文章即数据：Content Collections
+
+文章放在 `src/content/blog/`，每篇是一个 Markdown 文件。frontmatter 由 Zod schema 校验，写错字段构建就会报错：
+
+```yaml
+---
+title: '文章标题'
+description: '一句话描述，用于列表与 SEO'
+pubDate: 2026-12-31
+tags: ['Astro', '前端']
+draft: false
+---
+```
+
+页面通过 `getCollection('blog')` 读取文章，类型是自动推导的——标题、日期、标签都有完整的 TypeScript 类型提示，不用手写接口。
+
+## 草稿机制
+
+把 frontmatter 里的 `draft` 设为 `true`，这篇文章就不会生成页面，也不会出现在列表、RSS、站点地图和搜索索引里。写到一半的文章可以放心提交到仓库。
+
+## 自动部署
+
+推送到 `main` 分支后，GitHub Actions 会自动构建并部署到 GitHub Pages：
+
+```yaml
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+```
+
+工作流文件在 `.github/workflows/deploy.yml`，用的是 Astro 官方的 `withastro/action`。日常写文章的流程就是：新建 Markdown 文件 → 本地预览 → 推送 → 自动上线。
+
+## 小结
+
+博客的技术选型不该喧宾夺主。Astro 把「写 Markdown、推送、发布」这条链路做到了足够短，剩下的时间应该花在内容本身。

@@ -1,0 +1,37 @@
+---
+import { formatDate, isoDate, postUrl, tagUrl, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  showTags?: boolean;
+}
+
+const { post, showTags = true } = Astro.props;
+const { title, description, pubDate, tags } = post.data;
+---
+
+<li>
+  <article class="post-row">
+    <time class="post-row-date" datetime={isoDate(pubDate)}>
+      {formatDate(pubDate)}
+    </time>
+    <div>
+      <h3 class="post-row-title">
+        <a href={postUrl(post)}>{title}</a>
+      </h3>
+      <p class="post-row-desc">{description}</p>
+      {showTags && tags.length > 0 && (
+        <div class="tag-row">
+          {tags.map((tag) => (
+            <a class="tag-chip" href={tagUrl(tag)}>
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+    <span class="post-row-arrow" aria-hidden="true">
+      →
+    </span>
+  </article>
+</li>

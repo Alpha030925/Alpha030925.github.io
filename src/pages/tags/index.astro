@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { collectTags, getPublishedPosts, tagUrl } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = collectTags(posts);
+---
+
+<BaseLayout title="标签" description="按标签浏览全部文章。">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Tags</p>
+      <h1 class="page-title">标签</h1>
+      <p class="page-lede">共 {tags.length} 个标签，点击进入该标签下的全部文章。</p>
+    </div>
+    {tags.length > 0 ? (
+      <div class="tag-grid">
+        {tags.map(({ tag, count }) => (
+          <a class="tag-card" href={tagUrl(tag)}>
+            <span class="tag-name">#{tag}</span>
+            <span class="tag-count">{count} 篇文章</span>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <EmptyState title="还没有标签" message="发布带标签的文章后，这里会自动汇总。" />
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .tag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .tag-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.4rem 1.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    transition:
+      border-color 0.15s ease,
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .tag-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .tag-name {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .tag-count {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+  }
+</style>

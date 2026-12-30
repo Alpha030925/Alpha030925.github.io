@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostRow from '../../components/PostRow.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { collectTags, getPublishedPosts, type Post } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return collectTags(posts).map(({ tag }) => ({
+    params: { tag },
+    props: { tag, posts: posts.filter((post) => post.data.tags.includes(tag)) },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: Post[];
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout
+  title={`标签：${tag}`}
+  description={`标签「${tag}」下的全部文章，共 ${posts.length} 篇。`}
+>
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Tag</p>
+      <h1 class="page-title">#{tag}</h1>
+      <p class="page-lede">
+        共 {posts.length} 篇文章 ·{' '}
+        <a class="inline-link" href="/tags/">
+          返回全部标签
+        </a>
+      </p>
+    </div>
+    {posts.length > 0 ? (
+      <ul class="post-list">
+        {posts.map((post) => (
+          <PostRow post={post} />
+        ))}
+      </ul>
+    ) : (
+      <EmptyState title="这个标签下还没有文章" message="去看看其他标签吧。" />
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .inline-link {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>
