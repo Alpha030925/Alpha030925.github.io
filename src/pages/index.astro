@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostRow from '../components/PostRow.astro';
 import EmptyState from '../components/EmptyState.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { projects } from '../data/projects';
 import { siteConfig } from '../config';
 import { collectTags, getPublishedPosts, tagUrl } from '../lib/posts';
 
@@ -9,9 +11,30 @@ const posts = await getPublishedPosts();
 const latest = posts.slice(0, siteConfig.homePostCount);
 const tags = collectTags(posts);
 const featured = posts.find((post) => post.data.featured);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: siteConfig.title,
+      url: siteConfig.url,
+      description: siteConfig.description,
+      inLanguage: siteConfig.lang,
+      author: { '@id': `${siteConfig.url}/#person` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${siteConfig.url}/#person`,
+      name: siteConfig.author,
+      url: siteConfig.url,
+      description: siteConfig.authorBio,
+      sameAs: ['https://github.com/Alpha030925'],
+    },
+  ],
+};
 ---
 
-<BaseLayout>
+<BaseLayout jsonLd={jsonLd}>
   <section class="hero wrap">
     <div class="hero-copy">
       <p class="eyebrow">Personal Blog · {siteConfig.author}</p>
@@ -92,6 +115,20 @@ const featured = posts.find((post) => post.data.featured);
       </ul>
     </section>
   )}
+
+  <section class="wrap">
+    <h2 class="section-title">
+      项目
+      <a class="section-more" href="/projects/">
+        全部项目 →
+      </a>
+    </h2>
+    <div class="home-projects">
+      {projects.map((project) => (
+        <ProjectCard project={project} compact />
+      ))}
+    </div>
+  </section>
 
   {tags.length > 0 && (
     <section class="wrap">
@@ -291,6 +328,13 @@ const featured = posts.find((post) => post.data.featured);
     border: 1.5px dashed var(--accent);
     border-radius: 50%;
     opacity: 0.55;
+  }
+
+  .home-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 1.4rem;
+    margin-top: 1.4rem;
   }
 
   .tag-cloud {

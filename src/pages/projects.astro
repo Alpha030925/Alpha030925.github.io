@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { projects } from '../data/projects';
+---
+
+<BaseLayout
+  title="项目"
+  description="Alpha030925 参与和开发的项目：Heritage-X 非遗平台与个人博客，只写已核实的进展。"
+>
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Projects</p>
+      <h1 class="page-title">项目</h1>
+      <p class="page-lede">做过的、正在做的，都记在这里。状态和数字只写已核实的口径。</p>
+    </div>
+
+    <div class="project-grid">
+      {projects.map((project) => (
+        <ProjectCard project={project} />
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-lede {
+    color: var(--ink-soft);
+    font-size: 1.05rem;
+    line-height: 1.85;
+    max-width: 36em;
+    margin: 0.8rem 0 0;
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 1.4rem;
+    padding-bottom: 1rem;
+  }
+</style>

@@ -7,9 +7,10 @@
 
 - 首页（个人介绍 + 最新文章 + 置顶推荐 + 标签云）
 - 文章列表、文章详情（目录、阅读时长、上一篇/下一篇、阅读进度、代码高亮）
-- 标签页与按标签筛选、按年月归档、关于我、站内搜索、404 页
+- 标签页与按标签筛选、按年月归档、项目页、关于我、站内搜索、404 页
 - 深色 / 浅色模式（尊重系统偏好、持久化、无闪烁）
-- RSS、站点地图、SEO / Open Graph meta、favicon
+- RSS、站点地图、SEO / Open Graph meta、JSON-LD 结构化数据、favicon
+- 分享封面图：每篇文章构建期自动生成 1200×630 PNG（satori + resvg，见 `src/lib/og.ts`）
 - 草稿机制：`draft: true` 的文章不发布
 - GitHub Actions 自动部署到 GitHub Pages
 
@@ -51,6 +52,7 @@ frontmatter 由 Zod schema 校验（见 `src/content.config.ts`），写错会�
 ## 站点配置
 
 标题、简介、作者、社交链接、导航等全部集中在 **`src/config.ts`**，改一处全站生效。
+项目数据集中在 **`src/data/projects.ts`**（项目页与首页项目区块共用）。
 部署地址也在该文件的 `url` 字段，`astro.config.ts` 会读取它作为 `site`。
 
 ## 首次部署到 GitHub Pages
@@ -84,7 +86,7 @@ frontmatter 由 Zod schema 校验（见 `src/content.config.ts`），写错会�
 
 ## 说明
 
-- 示例文章（`welcome.md`、`building-with-astro.mdx`、`heritage-x.md`）可直接删改；
+- 已发布文章在 `src/content/blog/`（`welcome.md`、`building-with-astro.mdx`、`heritage-x.md`）；
   `draft-example.md` 是草稿机制示例。
 - 搜索为构建期静态索引（`/search-index.json`），无第三方服务，中文关键词可直接匹配。
 - 站点不引用任何外部图片或字体，装饰图形均为纯 CSS/SVG。

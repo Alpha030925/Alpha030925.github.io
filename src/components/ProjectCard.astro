@@ -1,0 +1,140 @@
+---
+import type { Project } from '../data/projects';
+
+interface Props {
+  project: Project;
+  /** 首页区块用紧凑版（不展示要点列表） */
+  compact?: boolean;
+}
+
+const { project, compact = false } = Astro.props;
+---
+
+<article class="project-card">
+  <div class="project-head">
+    <h3 class="project-name">{project.name}</h3>
+    <span class="project-status">{project.status}</span>
+  </div>
+  <p class="project-tagline">{project.tagline}</p>
+  <p class="project-desc">{project.description}</p>
+  {!compact && (
+    <ul class="project-highlights">
+      {project.highlights.map((item) => (
+        <li>{item}</li>
+      ))}
+    </ul>
+  )}
+  <div class="project-meta">
+    <span class="project-role">{project.role}</span>
+    <div class="tag-row">
+      {project.tags.map((tag) => (
+        <span class="tag-chip">#{tag}</span>
+      ))}
+    </div>
+  </div>
+  {project.links.length > 0 && (
+    <div class="project-links">
+      {project.links.map((link) => (
+        <a
+          href={link.href}
+          target={link.href.startsWith('http') ? '_blank' : undefined}
+          rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+        >
+          {link.label} →
+        </a>
+      ))}
+    </div>
+  )}
+</article>
+
+<style>
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.8rem;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--bg-raised);
+    box-shadow: var(--shadow);
+  }
+
+  .project-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .project-name {
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .project-status {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.22rem 0.8rem;
+    white-space: nowrap;
+  }
+
+  .project-tagline {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 0.5rem 0 0.8rem;
+  }
+
+  .project-desc {
+    color: var(--ink-soft);
+    line-height: 1.85;
+    margin: 0 0 1rem;
+  }
+
+  .project-highlights {
+    margin: 0 0 1.2rem;
+    padding-left: 1.2rem;
+    color: var(--ink-soft);
+    line-height: 1.85;
+  }
+
+  .project-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .project-role {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+  }
+
+  .project-links {
+    display: flex;
+    gap: 1.4rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    font-weight: 600;
+  }
+
+  .project-links a {
+    color: var(--accent-ink);
+  }
+
+  .project-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>
