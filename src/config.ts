@@ -20,6 +20,8 @@ export const siteConfig = {
   lang: 'zh-CN',
   /** 首页最新文章展示数量 */
   homePostCount: 5,
+  /** 文章列表每页篇数 */
+  postsPerPage: 10,
   /** 社交链接 */
   socials: [
     { label: 'GitHub', href: 'https://github.com/Alpha030925' },

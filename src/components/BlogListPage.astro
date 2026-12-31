@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostRow from './PostRow.astro';
+import EmptyState from './EmptyState.astro';
+import Pagination from './Pagination.astro';
+import type { Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+  totalCount: number;
+  currentPage: number;
+  totalPages: number;
+}
+
+const { posts, totalCount, currentPage, totalPages } = Astro.props;
+const title = currentPage > 1 ? `文章 · 第 ${currentPage} 页` : '文章';
+---
+
+<BaseLayout title={title} description="全部文章列表：开发实践、项目进展与学习笔记。">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Blog</p>
+      <h1 class="page-title">文章</h1>
+      <p class="page-lede">
+        共 {totalCount} 篇，按发布时间倒序。也可以按
+        <a class="inline-link" href="/tags/">
+          标签
+        </a>
+        或
+        <a class="inline-link" href="/archive/">
+          归档
+        </a>
+        浏览。
+      </p>
+    </div>
+    {posts.length > 0 ? (
+      <>
+        <ul class="post-list">
+          {posts.map((post) => (
+            <PostRow post={post} />
+          ))}
+        </ul>
+        <Pagination currentPage={currentPage} totalPages={totalPages} />
+      </>
+    ) : (
+      <EmptyState title="还没有文章" message="第一篇文章正在路上，敬请期待。" />
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .inline-link {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

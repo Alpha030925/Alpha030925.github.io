@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostRow from '../../components/PostRow.astro';
 import { siteConfig } from '../../config';
 import { postOgImagePath } from '../../lib/og';
 import {
@@ -8,6 +9,7 @@ import {
   getPublishedPosts,
   isoDate,
   postUrl,
+  relatedPosts,
   readingTimeMinutes,
   tagUrl,
   type Post,
@@ -22,6 +24,7 @@ export async function getStaticPaths() {
       // 列表为倒序：index+1 是更早的「上一篇」，index-1 是更新的「下一篇」
       prevPost: posts[index + 1] ?? null,
       nextPost: posts[index - 1] ?? null,
+      related: relatedPosts(post, posts),
     },
   }));
 }
@@ -30,9 +33,10 @@ interface Props {
   post: Post;
   prevPost: Post | null;
   nextPost: Post | null;
+  related: Post[];
 }
 
-const { post, prevPost, nextPost } = Astro.props;
+const { post, prevPost, nextPost, related } = Astro.props;
 const { Content, headings } = await render(post);
 const { title, description, pubDate, updatedDate, tags } = post.data;
 const toc = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
@@ -108,6 +112,19 @@ const jsonLd = {
         <Content />
       </div>
 
+      {related.length > 0 && (
+        <section class="related" aria-labelledby="related-title">
+          <h2 class="related-title" id="related-title">
+            相关文章
+          </h2>
+          <ul class="post-list">
+            {related.map((relatedPost) => (
+              <PostRow post={relatedPost} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <nav class="post-nav" aria-label="上一篇 / 下一篇">
         {prevPost ? (
           <a class="post-nav-card" href={postUrl(prevPost)}>
@@ -147,6 +164,16 @@ const jsonLd = {
       </aside>
     )}
   </article>
+
+  <dialog class="lightbox" id="lightbox" aria-label="图片大图查看">
+    <figure class="lightbox-figure">
+      <img class="lightbox-img" id="lightbox-img" alt="" />
+      <figcaption class="lightbox-caption" id="lightbox-caption"></figcaption>
+    </figure>
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭大图">
+      ✕
+    </button>
+  </dialog>
 </BaseLayout>
 
 <script>
@@ -162,6 +189,108 @@ const jsonLd = {
   updateProgress();
   window.addEventListener('scroll', updateProgress, { passive: true });
   window.addEventListener('resize', updateProgress);
+
+  // 代码块一键复制（无 JS 时代码照常可读，只是没有按钮）
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 非安全上下文或权限受限时走传统兜底
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      textarea.remove();
+      return ok;
+    }
+  }
+
+  document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy-btn';
+    button.textContent = '复制';
+    button.setAttribute('aria-label', '复制代码');
+    const status = document.createElement('span');
+    status.className = 'visually-hidden';
+    status.setAttribute('aria-live', 'polite');
+    wrapper.append(button, status);
+
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.innerText ?? pre.innerText;
+      const ok = await copyText(code.replace(/\n$/, ''));
+      button.textContent = ok ? '已复制' : '复制失败';
+      button.classList.toggle('is-done', ok);
+      button.setAttribute('aria-label', ok ? '代码已复制' : '复制失败，请手动复制');
+      status.textContent = ok ? '代码已复制到剪贴板' : '复制失败，请手动选中复制';
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        button.textContent = '复制';
+        button.classList.remove('is-done');
+        button.setAttribute('aria-label', '复制代码');
+        status.textContent = '';
+      }, 2000);
+    });
+  });
+
+  // 正文图片点击放大（原生 dialog：Esc 关闭、焦点管理由浏览器承担）
+  const lightbox = document.getElementById('lightbox') as HTMLDialogElement | null;
+  const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  const lightboxClose = document.getElementById('lightbox-close');
+  let lastFocused: HTMLElement | null = null;
+
+  if (lightbox && lightboxImg && lightboxCaption) {
+    const openLightbox = (img: HTMLImageElement) => {
+      lastFocused = document.activeElement as HTMLElement | null;
+      lightboxImg.src = img.currentSrc || img.src;
+      lightboxImg.alt = img.alt;
+      lightboxCaption.textContent = img.alt;
+      lightboxCaption.hidden = !img.alt;
+      lightbox.showModal();
+    };
+
+    document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+      if (img.closest('a')) return; // 链接图片保留原跳转行为
+      img.classList.add('zoomable');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-label', img.alt ? `查看大图：${img.alt}` : '查看大图');
+      img.addEventListener('click', () => openLightbox(img));
+      img.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openLightbox(img);
+        }
+      });
+    });
+
+    lightboxClose?.addEventListener('click', () => lightbox.close());
+    // 点击背景（dialog 本身而非内容）关闭
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox) lightbox.close();
+    });
+    lightbox.addEventListener('close', () => {
+      lightboxImg.removeAttribute('src');
+      lastFocused?.focus();
+    });
+  }
 </script>
 
 <style>
@@ -296,6 +425,22 @@ const jsonLd = {
   .toc-mobile .toc-sub {
     padding-left: 1.2rem;
     font-size: 0.92rem;
+  }
+
+  .related {
+    margin-top: 4rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .related-title {
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    margin: 0 0 0.6rem;
+  }
+
+  .related :global(.post-list) {
+    margin: 0;
   }
 
   .post-nav {

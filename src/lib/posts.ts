@@ -77,3 +77,34 @@ export function formatDate(date: Date): string {
 export function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+/** 文章列表分页 URL：第 1 页保持 /blog/，其余 /blog/<n>/。 */
+export function blogPageUrl(page: number): string {
+  return page <= 1 ? '/blog/' : `/blog/${page}/`;
+}
+
+/** 总页数（至少 1 页）。 */
+export function totalBlogPages(postCount: number, perPage: number): number {
+  return Math.max(1, Math.ceil(postCount / perPage));
+}
+
+/**
+ * 相关文章：按共同标签数倒序、同数按发布时间倒序，取前 limit 篇。
+ * 不含当前文章；无共同标签时回退到最新文章（仍不含当前文章）。
+ * 传入的 posts 应为已发布列表（草稿已过滤）。
+ */
+export function relatedPosts(current: Post, posts: Post[], limit = 3): Post[] {
+  const others = posts.filter((post) => post.id !== current.id);
+  const currentTags = new Set(current.data.tags);
+  const scored = others
+    .map((post) => ({
+      post,
+      score: post.data.tags.filter((tag) => currentTags.has(tag)).length,
+    }))
+    .filter(({ score }) => score > 0)
+    .sort(
+      (a, b) => b.score - a.score || b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf(),
+    )
+    .map(({ post }) => post);
+  return (scored.length > 0 ? scored : others).slice(0, limit);
+}

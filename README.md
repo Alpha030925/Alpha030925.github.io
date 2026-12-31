@@ -6,10 +6,10 @@
 ## 功能
 
 - 首页（个人介绍 + 最新文章 + 置顶推荐 + 标签云）
-- 文章列表、文章详情（目录、阅读时长、上一篇/下一篇、阅读进度、代码高亮）
+- 文章列表（分页，每页篇数见 `src/config.ts` 的 `postsPerPage`）、文章详情（目录、阅读时长、相关文章、上一篇/下一篇、阅读进度、代码高亮与一键复制、图片点击放大）
 - 标签页与按标签筛选、按年月归档、项目页、关于我、站内搜索、404 页
 - 深色 / 浅色模式（尊重系统偏好、持久化、无闪烁）
-- RSS、站点地图、SEO / Open Graph meta、JSON-LD 结构化数据、favicon
+- RSS 全文输出（`content:encoded`）、站点地图、SEO / Open Graph meta、JSON-LD 结构化数据、favicon
 - 分享封面图：每篇文章构建期自动生成 1200×630 PNG（satori + resvg，见 `src/lib/og.ts`）
 - 草稿机制：`draft: true` 的文章不发布
 - GitHub Actions 自动部署到 GitHub Pages
